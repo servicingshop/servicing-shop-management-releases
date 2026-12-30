@@ -1,0 +1,35 @@
+
+name: Publish Desktop Release to Supabase
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Publish release metadata
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PUBLISH_TOKEN: ${{ secrets.SUPABASE_RELEASE_PUBLISH_TOKEN }}
+        run: |
+          set -e
+
+          if [ -z "$PUBLISH_TOKEN" ]; then
+            echo "Release publishing token is missing."
+            exit 1
+          fi
+
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --url "https://vvojkzzdnsdbthfoawsw.supabase.co/functions/v1/publish-desktop-release" \
+            --header "Content-Type: application/json" \
+            --header "x-release-token: $PUBLISH_TOKEN" \
+            --data "{\"tag_name\":\"$RELEASE_TAG\"}"
+
+          echo "Release metadata publishing request completed."
